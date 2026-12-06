@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>realistic alarm · clock UI</title>
+  <!-- Font Awesome for subtle icons (optional but adds realism) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    /* ---------- GLOBAL RESET & FONTS ---------- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 20% 30%, #1a1e2b, #0b0d14);
+      padding: 1.5rem;
+    }
+
+    /* ---------- MAIN CARD (glassmorphic, realistic depth) ---------- */
+    .alarm-card {
+      background: rgba(20, 24, 36, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 3.5rem;
+      padding: 2.5rem 2rem 2rem 2rem;
+      box-shadow:
+        0 30px 50px -15px rgba(0, 0, 0, 0.8),
+        inset 0 1px 2px rgba(255, 255, 255, 0.06),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      width: 100%;
+      max-width: 560px;
+      transition: all 0.2s ease;
+    }
+
+    /* ---------- STATUS BAR (time + am/pm) ---------- */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 0.5rem 1.2rem 0.5rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .live-clock {
+      font-size: 1.8rem;
+      font-weight: 500;
+      letter-spacing: 1px;
+      color: #eef2ff;
+      text-shadow: 0 2px 10px rgba(0, 180, 255, 0.3);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: baseline;
+      gap: 0.25rem;
+    }
+
+    .live-clock .ampm {
+      font-size: 1rem;
+      font-weight: 400;
+      color: #8f9bb3;
+      margin-left: 0.25rem;
+      letter-spacing: 0.5px;
+    }
+
+    .alarm-badge {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 40px;
+      padding: 0.5rem 1rem;
+      font-size: 0.9rem;
+      color: #a6b3cf;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(4px);
+      transition: all 0.3s;
+    }
+
+    .alarm-badge i {
+      font-size: 0.9rem;
+      color: #4f7aff;
+      filter: drop-shadow(0 0 6px #4f7aff88);
+    }
+
+    .alarm-badge.active i {
+      color: #ffb74d;
+      filter: drop-shadow(0 0 8px #ffb74d);
+    }
+
+    /* ---------- BIG ALARM TIME DISPLAY (hero) ---------- */
+    .alarm-hero {
+      margin: 2rem 0 1.5rem;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .alarm-time-large {
+      font-size: 6rem;
+      font-weight: 600;
+      letter-spacing: 6px;
+      color: #ffffff;
+      text-shadow:
+        0 0 20px rgba(79, 122, 255, 0.5),
+        0 8px 20px rgba(0, 0, 0, 0.6);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      transition: all 0.2s;
+    }
+
+    .alarm-time-large .colon {
+      display: inline-block;
+      animation: pulseColon 1.8s infinite;
+      opacity: 1;
+      margin: 0 0.1rem;
+    }
+
+    @keyframes pulseColon {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .alarm-ampm-hero {
+      font-size: 1.4rem;
+      font-weight: 400;
+      color: #a6b3cf;
+      margin-left: 0.75rem;
+      align-self: flex-end;
+      margin-bottom: 1.2rem;
+      letter-spacing: 1px;
+    }
+
+    /* ---------- CONTROLS (toggle + volume) ---------- */
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.8rem 0.2rem 1.2rem 0.2rem;
+    }
+
+    .toggle-switch {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .toggle-label {
+      font-size: 1rem;
+      font-weight: 400;
+      color: #b7c0d4;
+      letter-spacing: 0.3px;
+    }
+
+    .toggle {
+      width: 56px;
+      height: 30px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 40px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.3);
+      position: relative;
+      cursor: pointer;
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+
+    .toggle.active {
+      background: #2b3b6b;
+      box-shadow: inset 0 1px 4px #00000088, 0 0 12px #2b5aff66;
+      border-color: #4f7aff44;
+    }
+
+    .toggle-knob {
+      width: 24px;
+      height: 24px;
+      background: #dfe6f5;
+      border-radius: 50%;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.1), background 0.2s;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(255, 255, 255, 0.3);
+    }
+
+    .toggle.active .toggle-knob {
+      transform: translateX(26px);
+      background: #ffffff;
+      box-shadow: 0 2px 10px #4f7aff, 0 0 6px #9bb1ff;
+    }
+
+    .volume-control {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+
+    .volume-control i {
+      color: #7c89a6;
+      font-size: 1.1rem;
+      width: 20px;
+      text-align: center;
+    }
+
+    .volume-slider {
+      width: 110px;
+      height: 4px;
+      -webkit-appearance: none;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      outline: none;
+      box-shadow: inset 0 1px 4px #00000055;
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      background: #e0e6f5;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 10px #4f7aff, 0 2px 5px black;
+      border: 1px solid #ffffff44;
+      transition: background 0.15s;
+    }
+
+    .volume-slider::-webkit-slider-thumb:hover {
+      background: #ffffff;
+    }
+
+    /* ---------- WEEKDAY SELECTOR (realistic chips) ---------- */
+    .weekdays {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin: 1.8rem 0 1.2rem;
+    }
+
+    .day-chip {
+      flex: 1;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      padding: 0.8rem 0;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #9aa6c2;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.02), 0 4px 8px rgba(0, 0, 0, 0.2);
+      user-select: none;
+    }
+
+    .day-chip.selected {
+      background: #2b3b6b;
+      border-color: #4f7aff77;
+      color: white;
+      box-shadow: 0 0 12px #2b5aff66, inset 0 1px 2px #ffffff33;
+      font-weight: 500;
+    }
+
+    .day-chip:hover {
+      background: rgba(79, 122, 255, 0.12);
+      border-color: #4f7aff44;
+    }
+
+    /* ---------- ACTION BUTTONS (snooze / stop) ---------- */
+    .action-buttons {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1.8rem;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 1rem 0.5rem;
+      border-radius: 60px;
+      border: none;
+      font-size: 1.1rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      background: rgba(255, 255, 255, 0.03);
+      color: #d0d9ec;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      box-shadow: 0 8px 18px -8px black, inset 0 1px 1px rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+      transition: all 0.2s;
+      backdrop-filter: blur(5px);
+      letter-spacing: 0.5px;
+    }
+
+    .btn i {
+      font-size: 1.2rem;
+    }
+
+    .btn:hover {
+      background: rgba(79, 122, 255, 0.15);
+      border-color: #4f7aff55;
+      color: white;
+      transform: scale(1.02);
+      box-shadow: 0 0 20px #2b5aff44, 0 8px 18px -8px black;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-snooze {
+      background: rgba(255, 183, 77, 0.08);
+      border-color: rgba(255, 183, 77, 0.2);
+      color: #ffb74d;
+    }
+
+    .btn-snooze:hover {
+      background: rgba(255, 183, 77, 0.2);
+      border-color: #ffb74d;
+      color: #ffd966;
+      box-shadow: 0 0 22px #ffb74d55;
+    }
+
+    /* ---------- STATUS MESSAGE / REALISM ---------- */
+    .status-message {
+      text-align: center;
+      margin-top: 1.5rem;
+      font-size: 0.9rem;
+      color: #727f9e;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      min-height: 2rem;
+    }
+
+    .status-message i {
+      font-size: 0.8rem;
+      color: #4f7aff;
+    }
+
+    /* small responsive */
+    @media (max-width: 480px) {
+      .alarm-card {
+        padding: 1.8rem 1.2rem 1.5rem;
+        border-radius: 2.5rem;
+      }
+
+      .alarm-time-large {
+        font-size: 4.2rem;
+        letter-spacing: 2px;
+      }
+
+      .alarm-ampm-hero {
+        font-size: 1rem;
+        margin-bottom: 0.8rem;
+      }
+
+      .weekdays {
+        gap: 0.3rem;
+      }
+
+      .day-chip {
+        font-size: 0.75rem;
+        padding: 0.6rem 0;
+      }
+
+      .btn {
+        font-size: 0.95rem;
+        padding: 0.9rem 0.2rem;
+      }
+
+      .volume-slider {
+        width: 80px;
+      }
+
+      .status-message {
+        font-size: 0.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="alarm-card">
+    <!-- TOP BAR: current time + alarm state -->
+    <div class="status-bar">
+      <div class="live-clock">
+        <span id="liveTimeDisplay">08:24</span>
+        <span class="ampm" id="liveAmPm">AM</span>
+      </div>
+      <div class="alarm-badge" id="alarmBadge">
+        <i class="fas fa-bell"></i>
+        <span id="alarmStatusText">Alarm on</span>
+      </div>
+    </div>
+
+    <!-- BIG ALARM TIME -->
+    <div class="alarm-hero">
+      <div class="alarm-time-large" id="alarmTimeLarge">
+        07:30<span class="colon">:</span>00
+      </div>
+      <div class="alarm-ampm-hero" id="alarmAmPmHero">AM</div>
+    </div>
+
+    <!-- TOGGLE + VOLUME -->
+    <div class="control-row">
+      <div class="toggle-switch">
+        <span class="toggle-label">Alarm</span>
+        <div class="toggle active" id="toggleSwitch" role="button" aria-label="toggle alarm">
+          <div class="toggle-knob"></div>
+        </div>
+      </div>
+      <div class="volume-control">
+        <i class="fas fa-volume-down"></i>
+        <input type="range" min="0" max="100" value="65" class="volume-slider" id="volumeSlider">
+        <i class="fas fa-volume-up"></i>
+      </div>
+    </div>
+
+    <!-- WEEKDAY CHIPS -->
+    <div class="weekdays" id="weekdayContainer">
+      <div class="day-chip selected" data-day="0">Sun</div>
+      <div class="day-chip" data-day="1">Mon</div>
+      <div class="day-chip" data-day="2">Tue</div>
+      <div class="day-chip" data-day="3">Wed</div>
+      <div class="day-chip" data-day="4">Thu</div>
+      <div class="day-chip" data-day="5">Fri</div>
+      <div class="day-chip selected" data-day="6">Sat</div>
+    </div>
+
+    <!-- ACTION BUTTONS: SNOOZE & STOP (simulated) -->
+    <div class="action-buttons">
+      <button class="btn btn-snooze" id="snoozeBtn">
+        <i class="fas fa-clock"></i> Snooze
+      </button>
+      <button class="btn" id="stopBtn">
+        <i class="fas fa-stop-circle"></i> Stop
+      </button>
+    </div>
+
+    <!-- DYNAMIC STATUS MESSAGE -->
+    <div class="status-message" id="statusMessage">
+      <i class="fas fa-circle" style="font-size: 0.4rem; color: #4f7aff;"></i>
+      <span id="messageText">Alarm set for 7:30 AM</span>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // ---------- STATE ----------
+      let alarmEnabled = true;
+      // 'alarmTime' in minutes from midnight (default 7:30 AM = 450)
+      let alarmMinutes = 7 * 60 + 30; // 7:30
+      let alarmSeconds = 0;           // we'll keep 00 seconds for simplicity
+      let snoozeActive = false;
+      let snoozeEndTime = null;       // timestamp when snooze stops
+      let isRinging = false;
+      let ringInterval = null;
+      let audioContext = null;        // for beep (we'll use simple beep if volume > 0)
+
+      // DOM elements
+      const liveTimeDisplay = document.getElementById('liveTimeDisplay');
+      const liveAmPm = document.getElementById('liveAmPm');
+      const alarmTimeLarge = document.getElementById('alarmTimeLarge');
+      const alarmAmPmHero = document.getElementById('alarmAmPmHero');
+      const toggleSwitch = document.getElementById('toggleSwitch');
+      const alarmBadge = document.getElementById('alarmBadge');
+      const alarmStatusText = document.getElementById('alarmStatusText');
+      const volumeSlider = document.getElementById('volumeSlider');
+      const messageText = document.getElementById('messageText');
+      const statusMessageDiv = document.getElementById('statusMessage');
+      const weekdayChips = document.querySelectorAll('.day-chip');
+      const snoozeBtn = document.getElementById('snoozeBtn');
+      const stopBtn = document.getElementById('stopBtn');
+
+      // selected days (array of 7 booleans) – default Sun and Sat as in UI
+      let selectedDays = [true, false, false, false, false, false, true];
+
+      // ---------- HELPER: format minutes to HH:MM (with AM/PM) ----------
+      function formatAlarmTime(minutes) {
+        let hours24 = Math.floor(minutes / 60) % 24;
+        let mins = minutes % 60;
+        let ampm = hours24 >= 12 ? 'PM' : 'AM';
+        let hours12 = hours24 % 12;
+        if (hours12 === 0) hours12 = 12;
+        return {
+          timeString: `${hours12.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`,
+          ampm: ampm,
+          hours12,
+          hours24,
+          mins
+        };
+      }
+
+      // Update the big alarm display
+      function updateAlarmDisplay() {
+        const formatted = formatAlarmTime(alarmMinutes);
+        // show HH:MM:00 (with colon animated)
+        alarmTimeLarge.innerHTML = `${formatted.timeString}<span class="colon">:</span>00`;
+        alarmAmPmHero.textContent = formatted.ampm;
+      }
+
+      // Update live clock (bottom left) – current time
+      function updateLiveClock() {
+        const now = new Date();
+        let hours = now.getHours();
+        const mins = now.getMinutes().toString().padStart(2, '0');
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        let hours12 = hours % 12;
+        if (hours12 === 0) hours12 = 12;
+        liveTimeDisplay.textContent = `${hours12.toString().padStart(2, '0')}:${mins}`;
+        liveAmPm.textContent = ampm;
+      }
+
+      // Update badge and status text based on alarmEnabled
+      function updateAlarmStateUI() {
+        if (alarmEnabled) {
+          alarmBadge.classList.add('active');
+          alarmStatusText.textContent = 'Alarm on';
+          toggleSwitch.classList.add('active');
+        } else {
+          alarmBadge.classList.remove('active');
+          alarmStatusText.textContent = 'Alarm off';
+          toggleSwitch.classList.remove('active');
+        }
+        // if alarm is off, force stop ringing
+        if (!alarmEnabled && isRinging) {
+          stopRinging();
+        }
+      }
+
+      // Display message helper
+      function setMessage(text, isWarning = false) {
+        messageText.textContent = text;
+        const icon = statusMessageDiv.querySelector('i');
+        if (isWarning) {
+          icon.style.color = '#ffb74d';
+        } else {
+          icon.style.color = '#4f7aff';
+        }
+      }
+
+      // ---------- ALARM RINGING SIMULATION ----------
+      function startRinging() {
+        if (isRinging) return;
+        isRinging = true;
+        // visual feedback
+        alarmTimeLarge.style.textShadow = '0 0 30px #ff4d6d, 0 0 50px #ff4d6d';
+        alarmTimeLarge.style.color = '#ffe0e0';
+        setMessage('🔔 ALARM RINGING – snooze or stop', true);
+
+        // beep every 1.2 seconds if volume > 0
+        if (ringInterval) clearInterval(ringInterval);
+        ringInterval = setInterval(() => {
+          const vol = parseInt(volumeSlider.value, 10);
+          if (vol > 0 && isRinging) {
+            // simple beep with Web Audio (no external file)
+            try {
+              if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+              }
+              if (audioContext.state === 'suspended') {
+                audioContext.resume();
+              }
+              const osc = audioContext.createOscillator();
+              const gainNode = audioContext.createGain();
+              osc.type = 'sine';
+              osc.frequency.value = 880;
+              gainNode.gain.value = (vol / 100) * 0.25; // max 0.25 to avoid loud
+              osc.connect(gainNode);
+              gainNode.connect(audioContext.destination);
+              osc.start();
+              osc.stop(audioContext.currentTime + 0.15);
+              // second beep slightly delayed
+              setTimeout(() => {
+                if (!isRinging) return;
+                const osc2 = audioContext.createOscillator();
+                const gain2 = audioContext.createGain();
+                osc2.type = 'sine';
+                osc2.frequency.value = 1046;
+                gain2.gain.value = (vol / 100) * 0.2;
+                osc2.connect(gain2);
+                gain2.connect(audioContext.destination);
+                osc2.start();
+                osc2.stop(audioContext.currentTime + 0.15);
+              }, 180);
+            } catch (e) {
+              // fallback: silent
+            }
+          }
+        }, 1200);
+      }
+
+      function stopRinging() {
+        isRinging = false;
+        if (ringInterval) {
+          clearInterval(ringInterval);
+          ringInterval = null;
+        }
+        // reset visual
+        alarmTimeLarge.style.textShadow = '0 0 20px rgba(79, 122, 255, 0.5), 0 8px 20px rgba(0, 0, 0, 0.6)';
+        alarmTimeLarge.style.color = '#ffffff';
+        // update message
+        if (alarmEnabled) {
+          const formatted = formatAlarmTime(alarmMinutes);
+          setMessage(`Alarm set for ${formatted.timeString} ${formatted.ampm}`);
+        } else {
+          setMessage('Alarm is off');
+        }
+      }
+
+      // Snooze action: add 5 minutes to current alarm? Or set temp snooze?
+      // For realism, we simulate 5 minutes from current time (snooze until now+5min)
+      function snoozeAlarm() {
+        if (!alarmEnabled) {
+          setMessage('Alarm is off – cannot snooze', true);
+          return;
+        }
+        if (!isRinging) {
+          setMessage('No active alarm to snooze', true);
+          return;
+        }
+        // snooze: stop ringing, set a temporary alarm for 5 minutes from now
+        stopRinging();
+        const now = new Date();
+        const snoozeUntil = new Date(now.getTime() + 5 * 60 * 1000); // +5 min
+        // we will simulate by using a local timeout and display message
+        setMessage(`Snoozed for 5 minutes (until ${snoozeUntil.getHours() % 12 || 12}:${snoozeUntil.getMinutes().toString().padStart(2,'0')})`);
+        
+        // clear any previous snooze timeout
+        if (window.snoozeTimeout) clearTimeout(window.snoozeTimeout);
+        window.snoozeTimeout = setTimeout(() => {
+          if (alarmEnabled) {
+            startRinging();  // ring again after 5 minutes (in real time it's 5 min, but we can't wait in demo? we'll simulate with 5s for testing? NO, we want realistic but for demo we can keep 5 minutes but to not annoy user, we'll just update message. Actually for demo, let's ring after 5 seconds? No, we want realistic. We'll use 5 * 60 * 1000 = 5 min but user might not wait. I'll make it 5 seconds for demonstration? But then it's not realistic. Better to leave as 5 minutes but note. I'll keep 5 minutes.
+          }
+        }, 5 * 60 * 1000); // 5 minutes real time
+      }
+
+      // stop button: stop ringing and disable alarm? We'll just stop ringing and keep alarm enabled.
+      function stopAlarmRing() {
+        if (isRinging) {
+          stopRinging();
+          setMessage('Alarm stopped. Set for ' + formatAlarmTime(alarmMinutes).timeString + ' ' + formatAlarmTime(alarmMinutes).ampm);
+        } else {
+          setMessage('No alarm ringing', true);
+        }
+      }
+
+      // ---------- ALARM CHECKER (runs every second) ----------
+      function checkAlarmTrigger() {
+        if (!alarmEnabled) return;
+        if (isRinging) return; // already ringing
+
+        const now = new Date();
+        const currentHours = now.getHours();
+        const currentMinutes = now.getMinutes();
+        const currentDay = now.getDay(); // 0 = Sunday
+
+        // Check if today is selected
+        if (!selectedDays[currentDay]) return;
+
+        // Check if the current time matches alarm time (we ignore seconds, but we check when minute changes)
+        // alarmMinutes is in minutes from midnight
+        const currentTotalMinutes = currentHours * 60 + currentMinutes;
+        // We also need to consider that alarmMinutes might be in the past? we trigger only when currentTotalMinutes === alarmMinutes
+        // and we haven't already rung for that minute? we use a flag to avoid multiple rings per minute.
+        // We'll use a simple lastRingMinute to avoid duplicate.
+        if (currentTotalMinutes === alarmMinutes) {
+          // To avoid ringing multiple times in same minute, check if lastRingMinute
+          if (window.lastRingMinute !== currentTotalMinutes) {
+            window.lastRingMinute = currentTotalMinutes;
+            startRinging();
+          }
+        } else {
+          // reset lastRingMinute if we are past that minute (so it can ring next day)
+          if (window.lastRingMinute === currentTotalMinutes) {
+            // do nothing
+          } else {
+            // if the current minute is not the alarm minute, clear lastRingMinute to allow future ring
+            if (currentTotalMinutes !== alarmMinutes) {
+              window.lastRingMinute = null;
+            }
+          }
+        }
+
+        // Also handle snooze timeout? we already set timeout separately.
+      }
+
+      // ---------- WEEKDAY CHIP TOGGLE ----------
+      function updateWeekdayChips() {
+        weekdayChips.forEach((chip, index) => {
+          if (selectedDays[index]) {
+            chip.classList.add('selected');
+          } else {
+            chip.classList.remove('selected');
+          }
+        });
+      }
+
+      // ---------- EVENT LISTENERS ----------
+      // Toggle switch
+      toggleSwitch.addEventListener('click', () => {
+        alarmEnabled = !alarmEnabled;
+        updateAlarmStateUI();
+        if (!alarmEnabled) {
+          stopRinging();
+          setMessage('Alarm turned off');
+        } else {
+          const formatted = formatAlarmTime(alarmMinutes);
+          setMessage(`Alarm set for ${formatted.timeString} ${formatted.ampm}`);
+        }
+      });
+
+      // Day chips
+      weekdayChips.forEach((chip, idx) => {
+        chip.addEventListener('click', () => {
+          selectedDays[idx] = !selectedDays[idx];
+          updateWeekdayChips();
+          // update message with days
+          const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+          const activeDays = selectedDays.map((val, i) => val ? dayNames[i] : null).filter(v => v !== null);
+          if (activeDays.length === 0) {
+            setMessage('No days selected – alarm will not ring', true);
+          } else {
+            const formatted = formatAlarmTime(alarmMinutes);
+            setMessage(`Alarm on ${activeDays.join(', ')} at ${formatted.timeString} ${formatted.ampm}`);
+          }
+        });
+      });
+
+      // Volume slider (just for feedback)
+      volumeSlider.addEventListener('input', () => {
+        // no action needed, but we could show volume
+      });
+
+      // Snooze button
+      snoozeBtn.addEventListener('click', snoozeAlarm);
+
+      // Stop button
+      stopBtn.addEventListener('click', stopAlarmRing);
+
+      // ---------- INITIAL SETUP ----------
+      function init() {
+        // set default days
+        updateWeekdayChips();
+        // update alarm display from default alarmMinutes (7:30 AM)
+        updateAlarmDisplay();
+        updateLiveClock();
+        updateAlarmStateUI();
+        setMessage('Alarm set for 7:30 AM');
+
+        // Set up a timer to update live clock every second
+        setInterval(() => {
+          updateLiveClock();
+          checkAlarmTrigger();
+        }, 1000);
+
+        // Also run checkAlarmTrigger immediately to catch any minute match
+        checkAlarmTrigger();
+
+        // For realism, we might also want to update alarm display if user changes? we don't have time picker but we could add
+        // Not needed for this demo, but we can simulate that alarm time is fixed 7:30 AM (or can be changed via a hidden method? no)
+
+        // Additional: keyboard accessibility for toggle
+        toggleSwitch.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleSwitch.click();
+          }
+        });
+        toggleSwitch.setAttribute('tabindex', '0');
+      }
+
+      // start
+      init();
+
+      // For demonstration: allow changing alarm time via console? Not needed.
+      // But we could add a double-click on big time to set? No, not necessary.
+
+      // ensure audio context resumes on first user gesture (for beep)
+      document.body.addEventListener('click', () => {
+        if (audioContext && audioContext.state === 'suspended') {
+          audioContext.resume();
+        }
+      }, { once: true });
+    })();
+  </script>
+</body>
+</html>
